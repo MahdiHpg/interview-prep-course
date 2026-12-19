@@ -1,6 +1,6 @@
 # فصل ۶ — ۲۰ سوال React با جواب کامل
 
-> 🎯 **هدف:** میدان اصلی مصاحبه‌ی فرانت‌اند تو. هر سوال: جواب مصاحبه‌ای + نکته عمیق. از فصل ۱-۴ مرور Next هم پشتیبانی می‌کنیم (چون سوال‌ها گاهی React خالص، گاهی در Next).
+> 🎯 **هدف:** میدان اصلی مصاحبه‌ی فرانت‌اند تو. هر سوال: جواب مصاحبه‌ای + نکته عمیق. بخش‌های مشترک با Next.js به **دوره‌ی جداگانه‌ی Next.js (فصل‌های ۱ تا ۴)** ارجاع داده شده‌اند.
 
 ---
 
@@ -32,7 +32,7 @@
 
 ### Q5: useState و snapshot semantics؟
 
-**جواب:** state در هر رندر یک snapshot ثابت است؛ آپدیت وابسته به مقدار قبلی → فرم تابعی `setX(x => x+1)`؛ چند setState در یک event batch می‌شود. (فصل ۲ مرور Next کاملش را دارد.)
+**جواب:** state در هر رندر یک snapshot ثابت است؛ آپدیت وابسته به مقدار قبلی → فرم تابعی `setX(x => x+1)`؛ چند setState در یک event batch می‌شود. (در فصل ۲ دوره‌ی Next.js مثال‌های کاملش بررسی شده است.)
 
 ### Q6: useEffect دقیقاً برای چیست و چه چیزهایی نیست؟
 
@@ -42,7 +42,7 @@
 
 ### Q7: useMemo/useCallback کی؟
 
-**جواب:** `useMemo` محاسبه سنگین یا مرجع پایدار برای وابستگی؛ `useCallback` خود تابع برای memoized children یا dependency. بدون اندازه‌گیری نزن — React Compiler در راه است.
+**جواب:** `useMemo` محاسبه سنگین یا مرجع پایدار برای وابستگی؛ `useCallback` خود تابع برای memoized children یا dependency. بدون اندازه‌گیری بهینه‌سازی نکن — **React Compiler 1.0** (منتشرشده در اواخر ۲۰۲۵) بخش زیادی از memoization را خودکار انجام می‌دهد و در پروژه‌های مجهز به آن، نیاز به `useMemo`/`useCallback` دستی به‌شدت کم شده است.
 
 ### Q8: فرق controlled و uncontrolled component؟
 
@@ -72,11 +72,11 @@
 
 ### Q13: error boundary چیست؟
 
-**جواب:** کامپوننتی که ارورهای رندر فرزندان را می‌گیرد (در React با componentDidCatch/useEffect+throw در Next از error.tsx استفاده می‌کنی) — از فاجعه‌ی «سفیدشدن کل اپ» جلوگیری می‌کند و بخش خطادیده را ایزوله می‌کند. ارورهای event handler را نمی‌گیرد (try/catch دستی).
+**جواب:** کامپوننتی که خطاهای زمان رندر، متدهای lifecycle و سازنده‌ی فرزندان را می‌گیرد (در React با `getDerivedStateFromError` / `componentDidCatch` یا پکیج `react-error-boundary`؛ در Next.js از فایل `error.tsx` استفاده می‌کنی) — از فاجعه‌ی «سفیدشدن کل اپ» جلوگیری می‌کند و بخش خطادیده را ایزوله می‌کند. خطاهای داخل event handler یا کدهای غیرهمگام مثل `useEffect` را نمی‌گیرد (آنجا باید دستی `try/catch` بزنی).
 
 ### Q14: Suspense چه می‌کند؟
 
-**جواب:** به کامپوننت‌های «معلق» (promise که با use خوانده می‌شود، یا lazy) یک fallback می‌دهد — رندر بدون بلاک ادامه می‌یابد و وقتی آماده شد جایگزین می‌شود. در Next.js با streaming همان است (فصل ۹ مرور).
+**جواب:** به کامپوننت‌های «معلق» (promise که با use خوانده می‌شود، یا lazy) یک fallback می‌دهد — رندر بدون بلاک ادامه می‌یابد و وقتی آماده شد جایگزین می‌شود. در Next.js با streaming همان است (فصل ۹ دوره‌ی Next.js).
 
 ---
 
@@ -104,7 +104,7 @@
 
 ### Q20: state را کجا نگه داری: URL، useState، سرور؟
 
-**جواب (سوال سطح بالا):** فیلترها و صفحه‌ها → URL (searchParams — shareable و back-safe)؛ UI موقت (modal باز) → useState؛ داده‌ی سرور → TanStack Query یا fetch در Server Component (فصل ۷ مرور Next). هر داده یک خانه‌ی درست دارد — duplicating state را حذف کن.
+**جواب (سوال سطح بالا):** فیلترها و صفحه‌ها → URL (searchParams — shareable و back-safe)؛ UI موقت (modal باز) → useState؛ داده‌ی سرور → TanStack Query یا fetch در Server Component (فصل ۷ دوره‌ی Next.js). هر داده یک خانه‌ی درست دارد — duplicating state را حذف کن.
 
 ---
 
@@ -119,7 +119,7 @@
 
 1. ده سوال از این فصل را انتخاب و با ضبط صدا جواب بده (هر کدام زیر ۶۰ ثانیه).
 2. Q18 را عملی کن: یک لیست ۵۰۰۰ آیتمی بساز، بدون virtualization benchmark بگیر، بعد با virtualization — اعداد را یادداشت کن (در مصاحبه عدد طلایی است!).
-3. سوال چرخشی Q13 را آماده کن: «error boundary در Next.js چطور؟» → error.tsx (فصل ۹ مرور).
+3. سوال چرخشی Q13 را آماده کن: «error boundary در Next.js چطور؟» → `error.tsx` (فصل ۹ دوره‌ی Next.js).
 4. مصاحبه‌گر می‌گوید «useEffect را دوست ندارم» — منظورش چیست و جوابت؟ (راهنما: You Might Not Need an Effect)
 
 <details><summary>جواب نمونه تمرین ۴</summary>

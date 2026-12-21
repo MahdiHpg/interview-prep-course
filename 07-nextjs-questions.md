@@ -1,78 +1,99 @@
 # فصل ۷ — ۱۶ سوال Next.js با جواب کامل
 
-> 🎯 **هدف:** میدان تخصص تو — سوالاتی که برای موقعیت Next.js واقعاً پرسیده می‌شود (Next 15/16، App Router). هر سوال: جواب مصاحبه‌ای + عمیق‌تر. مرور فصل‌های ۵ تا ۱۰ **دوره‌ی جداگانه‌ی Next.js** پشتیبان این فصل است.
+> 🎯 **هدف این فصل:** اینجا خونه‌ی تخصصی توئه — سوالاتی که توی مصاحبه‌های **Next.js 15/16 (App Router)** واقعاً روی میز میاد. هر سوال جواب مصاحبه‌ای + نکته عمیق داره. مرور فصل‌های ۵ تا ۱۰ **دوره‌ی جداگانه‌ی Next.js** پشتوانه‌ی کامل این فصله.
 
 ---
 
-## ۷.۱ — App Router و رندر
+## ۷.۱ — **App Router** و معماری رندر
 
-### Q1: فرق App Router و Pages Router؟
+```mermaid
+flowchart LR
+    Req["درخواست کاربر 🌐"] --> Proxy["proxy.ts (Next 16)<br/>چک Auth / ریدایرکت / هدرها"]
+    Proxy --> RSC["Server Component ⚙️<br/>use cache یا Dynamic"]
+    RSC --> Stream["Streaming HTML + Suspense ⚡<br/>پوسته فوری + بخش کند"]
+    Stream --> Client["Client Islands 🏝️<br/>فقط بخش تعاملی Hydrate می‌شه"]
+    style RSC fill:#3b82f6,color:#fff
+    style Client fill:#22c55e,color:#fff
+```
 
-**جواب:** App Router (پوشه app) با React Server Components بومی شده: پیش‌فرض سرور، layout های تو در تو با state پایدار، streaming/Suspense یکپارچه، Server Actions، و data fetching ساده با fetch/async. Pages Router (پوشه pages) مدل قدیمی getServerSideProps/getStaticProps است. پروژه‌های جدید: App Router.
+### Q1: فرق **App Router** و **Pages Router** چیه؟
 
-### Q2: SSG، SSR، ISR — و کی هرکدام؟
+**جواب:** **App Router** (پوشه `app/`) بر پایه‌ی React Server Components ساخته شده: کامپوننت‌ها پیش‌فرض سرورین، Layout های تودرتو بدون از دست دادن State بین صفحات جابه‌جا می‌شن، **Streaming** و `<Suspense>` بومی توشه، **Server Actions** داره و دیتا مستقیم توی کامپوننت `async` گرفته می‌شه. **Pages Router** (پوشه `pages/`) مدل قدیمی‌تر با `getServerSideProps`/`getStaticProps` هست. پروژه‌های جدید بلااستثنا با App Router ساخته می‌شن.
 
-**جواب:** SSG در build یک‌بار (لندینگ/مستندات)؛ ISR در build + بازتولید دوره‌ای (`revalidate = N` — بلاگ/فروشگاه)؛ SSR هر درخواست (داده شخصی/سشن). در App Router: پیش‌فرض static تا وقتی چیزی dynamic‌ش نکند (cookies/headers/searchParams/no-store).
+### Q2: فرق **SSG**، **SSR** و **ISR** چیه و کِی هرکدوم؟
 
-### Q3: چطور یک صفحه را dynamic یا static نگه می‌داری؟
+**جواب:**
+- **SSG (Static):** موقع `next build` یک‌بار ساخته می‌شه (مناسب لندینگ‌پیج، مستندات، درباره ما).
+- **ISR (Incremental Static Regeneration):** در بیلد ساخته می‌شه ولی پشت صحنه بعد از `revalidate` یا با تغییر تگ، تازه می‌شه (عالی برای بلاگ و صفحه محصولات فروشگاه).
+- **SSR (Dynamic):** برای هر درخواست از نو روی سرور رندر می‌شه (داشبورد شخصی، سبد خرید، پنل کاربر).
 
-**جواب:** اعلام قصد: `revalidate` برای تازگی دوره‌ای؛ استفاده از `cookies()/headers()/searchParams` یا `fetch no-store` صفحه را dynamic می‌کند؛ `generateStaticParams` مسیرهای دینامیک را در build می‌سازد؛ و `dynamic = "force-dynamic"` برای اجبار.
+توی App Router مسیرها پیش‌فرض استاتیکن تا وقتی یه چیزی (مثل `cookies()` یا `no-store`) داینامیکشون کنه.
 
-### Q4: Server Component چیست و کی Client لازم است؟
+### Q3: چطور کنترل می‌کنی یک مسیر Static بمونه یا Dynamic بشه؟
 
-**جواب:** پیش‌فرض سرور: کدش به کلاینت نمی‌رود، دیتابیس/secret مستقیم، async مستقیم. Client Component (`"use client"`) برای state/effect/رویداد/مرورگر API — و اولین رندرش هم SSR است. مرز یک‌طرفه به پایین است و داده فقط serializable رد می‌شود (تابع ممنوع به‌جز Server Actions).
+**جواب:** از چهار ابزار اصلی:
+- با `cookies()`، `headers()`، `searchParams` یا `fetch` بدون کش، مسیر خودکار **Dynamic** می‌شه.
+- با `generateStaticParams` مسیرهای داینامیک (مثل `/blog/[slug]`) رو موقع بیلد پیش‌ساخت می‌کنیم.
+- با `export const dynamic = "force-dynamic"` داینامیک شدن رو اجباری می‌کنیم.
+- با دستور **`"use cache"`** (در Next 16) یا `revalidate`، رفتار کش رو شفاف تعیین می‌کنیم.
 
-### Q5: چرا params یک Promise است؟
+### Q4: **Server Component** در برابر **Client Component (`"use client"`)** — مرز کجاست؟
 
-**جواب (Next 15+):** برای سازگاری با استریم و async rendering — پارامترها ممکن است در آینده async حل شوند؛ پس `const { slug } = await params` (در کلاینت با `use(params)`).
+**جواب:** توی App Router همه چیز پیش‌فرض **Server Component** هست: کدش به کلاینت نمیره، دسترسی مستقیم به دیتابیس و کلیدهای محرمانه داره، می‌تونه `async` باشه. هر وقت نیاز به `useState`، `useEffect`، Event Listener (`onClick`) یا API مرورگر (`localStorage`) داشتی، فقط همون تیکه‌ی تعاملی (**Client Island** — جزیره‌ی کلاینتی!) رو `"use client"` می‌کنی. حواست باشه داده‌ای که از سرور به کلاینت پاس می‌دی باید **Serializable** باشه (تابع معمولی ممنوع، مگر Server Action).
 
-### Q6: streaming چیست و چطور؟
+### Q5: چرا توی Next 15 به بعد `params` و `searchParams` یه **Promise** هستن؟
 
-**جواب:** HTML پوسته فوری ارسال و بخش‌های کند (کوئری سنگین) با `<Suspense>` بعداً تزریق می‌شوند — به جای بلاک شدن کل صفحه. `loading.tsx` همان Suspense خودکار مسیر است. TTFB و FCP عالی می‌شود.
+**جواب:** برای هماهنگی با معماری **Streaming** و رندر غیرهمگام — تا Next.js بتونه پوسته صفحه رو فوری بفرسته و وقتی پارامترها لازم شدن حلشون کنه. پس توی Server Component می‌نویسیم `const { slug } = await params;` و توی Client Component با هوک `use(params)` از React 19 بازش می‌کنیم.
 
-### Q7: چرا این صفحه‌ام static نمی‌شود؟
+### Q6: **Streaming** چیه و چه تاثیری روی سرعت داره؟
 
-**جواب (دیباگ رایج!):** یکی از این‌ها: `searchParams` خوانده شده، `cookies()/headers()`، fetch با no-store، یا random/Math.now در رندر. با `next build` ببین فلگ ○ (static) یا ƒ (dynamic) چیست — build گزارش هر مسیر را می‌دهد.
+**جواب:** به‌جای اینکه کاربر جلوی صفحه سفید صبر کنه تا کل کوئری‌های سنگین دیتابیس تموم بشن، سرور پوسته آماده صفحه (هدر، منو، اسکلت) رو **فوری** می‌فرسته و بخش‌های کند داخل `<Suspense>` هر وقت آماده شدن تزریق می‌شن! فایل `loading.tsx` هم در واقع یه `<Suspense>` آماده در سطح مسیره. نتیجه: جهش فوق‌العاده توی **TTFB** (زمان اولین بایت) و **FCP** (اولین محتوای دیده‌شده).
 
----
+### Q7: چرا صفحه‌ای که فکر می‌کردم Static هست، یهو Dynamic شده؟ (سوال دیباگ!)
 
-## ۷.۲ — داده و mutation
-
-### Q8: Data fetching در App Router چطور انجام می‌شود؟
-
-**جواب:** مستقیم `await fetch(...)` در Server Component (بدون useEffect!) با آپشن‌های کش (`next: { revalidate, tags }`)؛ توجه کن از **Next 15 به بعد** `fetch` به‌طور پیش‌فرض بدون کش (`no-store`) است مگر خودت کش بخواهی. در **Next 16** دستور `"use cache"` کش کردن صفحه، کامپوننت یا تابع را یکپارچه و ساده کرده است. Request Memoization یک URL را در یک رندر یک‌بار می‌زند؛ fetch های مستقل را `Promise.all` موازی کن (ضد waterfall)؛ داده کند را پایین‌تر ببر و استریم کن.
-
-### Q9: Server Action چیست و چه فرقی با API Route دارد؟
-
-**جواب:** تابع async با `"use server"` که کلاینت مستقیم صدا می‌زند (RPC) — برای فرم‌ها و mutation های UI خود سایت، با یکپارچگی فرم و progressive enhancement. Route Handler (`route.ts`) برای API عمومی: مصرف‌کننده خارجی، webhook، کنترل کامل هدر/status.
-
-### Q10: بعد از mutation داده چطور تازه می‌شود؟
-
-**جواب:** `revalidatePath("/blog")` یا `revalidateTag("posts")` داخل همان Server Action — کش مربوطه باطل و رندر بعدی تازه. جفتش با `fetch(..., { next: { tags: [...] } })`.
-
-### Q11: how do you handle form validation? (فرم + اعتبارسنجی)
-
-**جواب:** کلاینت: UX (فوری)؛ سرور: خط دفاع واقعی — zod در Server Action با `useActionState` برای برگرداندن ارور؛ هرگز به validation کلاینت اعتماد نکن؛ و authorization (صاحب رکورد) هم در همان اکشن.
-
-### Q12: کجا داده state نگه می‌داری؟ (URL در برابر useState)
-
-**جواب:** فیلتر/صفحه/تب → URL (searchParams — shareable، back-safe، SEO)؛ UI گذرا (مودال) → useState؛ داده سرور → fetch/Query. الگوی فیلتر: `router.push(?q=...)` و سرور رندر می‌کند.
+**جواب:** معمولاً یکی از این چهار تا مقصره: (۱) خوندن `cookies()` یا `headers()` حتی توی یه کامپوننت عمیق‌تر یا Layout، (۲) استفاده از `searchParams`، (۳) `fetch` با `no-store` یا دیتابیس بدون کش، (۴) خوندن `Math.random()` یا `Date.now()` خارج از کش. دستور `next build` توی ترمینال لیست کل مسیرها رو با علامت `○` (Static) و `ƒ` (Dynamic) چاپ می‌کنه تا فوری مچش رو بگیری.
 
 ---
 
-## ۷.۳ — بهینه‌سازی و متادیتا
+## ۷.۲ — داده، کش و **Mutations**
 
-### Q13: next/image چه کار می‌کند و تنظیمات مهمش؟
+### Q8: **Data Fetching** و کش کردن توی Next 15/16 چطور انجام می‌شه؟
 
-**جواب:** resize/فرمت مدرن (WebP/AVIF) on-demand، lazy پیش‌فرض، CLS صفر (اجبار ابعاد)، `priority` برای LCP، `sizes` برای انتخاب منبع درست، `remotePatterns` برای دامنه‌های خارجی، `placeholder="blur"` با static import.
+**جواب:** مستقیم توی Server Component با `await fetch(...)` (خداحافظ `useEffect` برای لود صفحه!). دقت کن از **Next 15 به بعد** `fetch` به‌طور پیش‌فرض بدون کش (`no-store`) است مگر خودت کش بخواهی. در **Next 16** دستور **`"use cache"`** کش کردن صفحه، کامپوننت یا تابع را یکپارچه و ساده کرده است.
+علاوه بر این، **Request Memoization** باعث می‌شه اگه توی یک رندر سه تا کامپوننت یک URL رو `fetch` کنن، فقط یک درخواست واقعی بره! برای جلوگیری از **Waterfall** (درخواست‌های زنجیره‌ای کند) هم fetch های مستقل رو با `Promise.all` موازی می‌کنیم.
 
-### Q14: Metadata و سئو در App Router؟
+### Q9: **Server Action** چیه و کِی از **API Route (`route.ts`)** استفاده می‌کنی؟
 
-**جواب:** `export const metadata` استاتیک و `generateMetadata` داینامیک (از دیتابیس) — title template، openGraph، canonical. فایل‌های قراردادی: `sitemap.ts`، `robots.ts`، `opengraph-image.tsx` (OG با کد تولید می‌شود!). Yoast/دیتابیس → همان کوئری می‌شود metadata.
+**جواب:** **Server Action** یه تابع `async` با دستور `"use server"` هست که مستقیم از فرم یا کلاینت مثل یه **RPC** (**Remote Procedure Call** — صدا زدن تابع سرور از کلاینت انگار همون‌جاست!) صدا زده می‌شه؛ عالی برای فرم‌ها و Mutation های داخلی خود سایت، همراه با **Progressive Enhancement** (حتی قبل از لود کامل JS هم فرم کار می‌کنه).
+اما **Route Handler (`route.ts`)** وقتی لازمه که مصرف‌کننده بیرونی داری: اپلیکیشن موبایل، Webhook درگاه پرداخت، یا کنترل دقیق روی هدرها و Status Code.
 
-### Q15: چطور Next.js اپ را امن نگه می‌دارد و تو چه می‌کنی؟
+### Q10: بعد از ثبت یا ویرایش داده، کش چطور تازه می‌شه؟
 
-**جواب:** Next: فرار خودکار خروجی، پشتیبانی CSP، Server Actions بدون endpoint عمومی، `NEXT_PUBLIC_` تنها راه لو دادن به باندل. من: رازها فقط سرور، validation سروری با zod، authorization در هر mutation، headers امنیتی در `proxy.ts` (جایگزین `middleware.ts` در Next 16) یا `next.config`.
+**جواب:** آخر همون Server Action یکی از این دو تا رو صدا می‌زنیم: `revalidatePath("/blog")` برای باطل کردن کش کل یک مسیر، یا هوشمندانه‌تر `revalidateTag("posts")` برای باطل کردن دقیق همون داده‌هایی که با `{ next: { tags: ["posts"] } }` تگ‌گذاری شده بودن!
+
+### Q11: **Form Validation** اصولی توی Next.js چطوریه؟
+
+**جواب:** دوتا لایه داریم: سمت کلاینت برای تجربه کاربری سریع و نمایش خطای آنی؛ ولی **خط دفاع واقعی فقط سمت سروره**! داخل Server Action با **Zod** ورودی رو چک می‌کنیم، همراه `useActionState` خطاهای فیلد رو برمی‌گردونیم و حتماً همون‌جا **Authorization** (آیا کاربر واقعاً اجازه ویرایش این رکورد رو داره؟) رو هم چک می‌کنیم — هرگز به درخواست ارسالی از کلاینت اعتماد نکن.
+
+### Q12: State فیلترها و جستجو رو کجا نگه می‌داری: `useState` یا URL؟
+
+**جواب:** فیلتر، دسته‌بندی، سرچ و شماره صفحه حتماً توی **URL (`searchParams`)** — تا هم لینک رو بشه فرستاد برای یکی دیگه، هم با دکمه Back برگرده، هم توی سئو و Server Component مستقیم خونده شه (`router.push("?q=...")`). `useState` فقط برای UI گذرا مثل باز/بسته بودن مودال.
+
+---
+
+## ۷.۳ — بهینه‌سازی، امنیت و **Next.js 16**
+
+### Q13: کامپوننت `next/image` چه کارهایی می‌کنه؟
+
+**جواب:** تغییر سایز خودکار متناسب با دستگاه کاربر، تبدیل به فرمت مدرن (WebP/AVIF)، لود تنبل (**Lazy Loading**) به‌طور پیش‌فرض، و جلوگیری از پرش صفحه (**CLS صفر** با اجبار ابعاد). تنظیمات کلیدیش: `priority` برای تصویر اصلی بالای صفحه (**LCP**)، `sizes` برای انتخاب سایز درست در ریسپانسیو، `remotePatterns` در کانفیگ برای دامنه‌های خارجی، و `placeholder="blur"`.
+
+### Q14: **Metadata و سئو** توی App Router چطور پیاده می‌شن؟
+
+**جواب:** برای صفحات ثابت `export const metadata` و برای صفحات داینامیک مثل محصول یا مقاله تابع `generateMetadata` که از دیتابیس می‌خونه (به لطف Request Memoization، کوئری تکراری نمی‌زنه!). به‌علاوه فایل‌های قراردادی `sitemap.ts`، `robots.ts` و حتی `opengraph-image.tsx` برای ساخت خودکار کاور شبکه‌های اجتماعی.
+
+### Q15: چطور امنیت یک اپ Next.js رو تامین می‌کنی؟
+
+**جواب:** Next.js خودش خروجی JSX رو Escape می‌کنه و متغیرهای محیطی بدون پیشوند `NEXT_PUBLIC_` رو هیچ‌وقت به مرورگر نمی‌فرسته. مسئولیت من: رازها فقط در سرور بمونن، **Zod** توی هر Server Action و API، چک کردن **Auth/Authorization** داخل خود اکشن‌ها (نه فقط اعتماد به لایه مسیریابی!)، و گذاشتن هدرهای امنیتی مثل **CSP** توی `proxy.ts` (جایگزین `middleware.ts` در Next 16) یا `next.config`.
 
 > 🆕 **آپدیت‌های کلیدی Next.js 16 برای مصاحبه:**
 > - **`"use cache"`:** مدل صریح و یکپارچه برای کش کردن مسیر، کامپوننت یا تابع.
@@ -80,31 +101,33 @@
 > - **Turbopack پیش‌فرض:** باندلر اصلی هم در `dev` و هم در `build` بدون نیاز به فلگ اضافه.
 > - **عدم کش پیش‌فرض `fetch`:** از Next 15 به بعد باید کش را صریح درخواست کنی.
 
-### Q16: یک اپ Next.js را چطور بهینه برای Core Web Vitals می‌کنی؟
+### Q16: چطور یک اپ Next.js رو برای **Core Web Vitals** بهینه می‌کنی؟
 
-**جواب:** LCP: تصویر hero با priority + فونت با next/font (بدون درخواست خارجی) + استریم پوسته؛ CLS: ابعاد تصویر + skeleton؛ INP: جزایر کلاینت کوچک + transitions برای آپدیت‌های سنگین؛ داده: Promise.all + استریم؛ کش: ISR/revalidateTag درست.
+**جواب:** هر شاخص نسخه‌ی دقیق خودش رو داره:
+- **LCP (سرعت لود اصلی):** تصویر Hero با `priority` + فونت محلی با `next/font` (بدون درخواست بیرونی) + Streaming پوسته.
+- **CLS (پرش چیدمان صفحه):** ابعاد صریح تصاویر + `next/font` + **Skeleton** هم‌اندازه محتوا.
+- **INP (روانی پاسخ به کلیک):** کوچک نگه داشتن **Client Islands** + استفاده از `useTransition` برای آپدیت‌های سنگین + پرهیز از جاوااسکریپت اضافه در کلاینت.
 
 ---
 
 ## ✅ جمع‌بندی فصل
 
-- رندر: static پیش‌فرض؛ قصد را اعلام کن (revalidate/no-store/cookies)
-- داده: fetch سروری + memoization + Promise.all + streaming؛ mutation با Server Action + revalidateTag
-- RSC: مرز serializable؛ params Promise؛ Client جزیره‌ای
-- بهینه‌سازی: Image/Font/Metadata سه‌گانه Core Web Vitals
+- **رندر:** App Router پیش‌فرض Static و سروریه؛ Streaming با `<Suspense>` صفحه‌های سنگین رو زنده نگه می‌داره.
+- **داده:** `fetch` در Next 15+ پیش‌فرض `no-store` هست و در Next 16 با **`"use cache"`** کش رو صریح می‌کنی؛ Mutation با Server Action + `revalidateTag`.
+- **امنیت و شبکه:** مرز Serializable بین سرور و کلاینت، اعتبارسنجی Zod سروری، و `proxy.ts` به جای `middleware.ts` در Next 16.
+- **بهینه‌سازی:** مثلث `next/image`، `next/font` و Metadata برای زدن نمره‌ی ۱۰۰ توی **Core Web Vitals**.
 
 ## 📝 تمرین فصل ۷
 
-1. ۱۶ سوال را با ضبط صدا جواب بده — سوال‌های Q2، Q4، Q9، Q10 بیشترین فراوانی را دارند.
-2. سناریو: مصاحبه‌گر می‌گوید «چرا Server Action به جای API معمولی برای فرم؟» — جوابت را با یک trade-off واقعی بده (بدون نگاه کردن به فصل ۸ دوره‌ی Next.js!).
-3. «لیست محصولات ۱۰هزارتایی با فیلتر و جستجو» — معماری رندر و داده را طرح کن (SSG/ISR/SSR؟ URL؟ pagination؟).
-4. از ریپوی یکی از پروژه‌هایت، `next build` بزن و گزارش static/dynamic هر مسیر را تفسیر کن.
+1. همه‌ی ۱۶ سوال رو با صدای بلند مرور کن — سوالات **Q2، Q4، Q8، Q9 و Q10** به‌علاوه نکات **Next.js 16** بیشترین احتمال اومدن توی مصاحبه رو دارن.
+2. سناریو: مصاحبه‌گر می‌پرسه «چرا برای فرم نظرات از Server Action استفاده کردی و API Route ننوشتی؟» — جوابت رو با یه **Trade-off** واقعی بنویس *(بدون تقلب از فصل ۸ دوره‌ی Next.js!)*.
+3. طراحی معماری: «فروشگاه ۱۰ هزار محصولی با فیلتر قیمت، برند و جستجو» — کدوم بخش SSG/ISR/SSR می‌شه؟ فیلتر کجا می‌مونه؟ کش چطور تازه می‌شه؟
+4. توی یکی از پروژه‌های Next.js خودت دستور `next build` بزن و خروجی علامت‌های `○` و `ƒ` رو تفسیر کن.
 
-<details><summary>جواب نمونه تمرین ۲ و ۳</summary>
+<details><summary>جواب‌ها (نمونه تمرین ۲ و ۳)</summary>
 
-تمرین ۲: «برای mutation های UI خود سایت، Server Action یک لایه RPC تایپ‌سیف بدون endpoint عمومی می‌دهد: فرم مستقیم به تابع وصل است، revalidateTag کنار ذخیره است و progressive enhancement هم دارد. اما برای مصرف‌کننده خارجی (اپ موبایل/webhook) Route Handler می‌سازم — اعتبارسنجی zod را مشترک نگه می‌دارم تا DRY باشد.»
-
-تمرین ۳: لیست = ISR با revalidate ۶۰ و tags: ["products"]؛ فیلتر/جستجو با searchParams (dynamic) و cursor pagination؛ جزئیات = generateStaticParams برای محبوب‌ها + dynamicParams برای بقیه با ISR؛ mutation ادمین = Server Action + revalidateTag("products")؛ تصاویر next/image با remotePatterns.
+- **تمرین ۲:** «برای فرم‌های داخل سایت، Server Action یه لایه‌ی RPC تایپ‌سیف بدون نیاز به ساخت و نگهداری endpoint عمومی می‌ده، `revalidateTag` رو می‌شه بغل عملیات دیتابیس صدا زد و Progressive Enhancement هم داره. ولی اگه فردا اپ موبایل یا سرویس بیرونی بخواد همین داده رو بفرسته، براش یه `route.ts` می‌سازم و اعتبارسنجی Zod رو بین هر دو مشترک نگه می‌دارم.»
+- **تمرین ۳:** صفحه لیست و صفحه محصول = **ISR** با `tags: ["products"]` (و `generateStaticParams` برای پربازدیدترین محصولات)؛ فیلتر و جستجو = **URL (`searchParams`)** همراه با Cursor Pagination؛ تغییر قیمت یا موجودی توی پنل ادمین = Server Action + `revalidateTag("products")`؛ عکس‌ها = `next/image` با `remotePatterns` و `sizes`.
 </details>
 
-➡️ **فصل بعد:** ۸ تمرین لایو-کدینگ با کد کامل.
+➡️ **فصل بعد:** ۸ تمرین **Live Coding** (کدنویسی زنده) — با کد کامل و پروتکل صحبت کردن سر تایپ!
